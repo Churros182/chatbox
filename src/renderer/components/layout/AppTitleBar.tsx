@@ -10,7 +10,6 @@ import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { FORCE_ENABLE_DEV_PAGES } from '@/dev/devToolsConfig'
 import useNeedRoomForWinControls from '@/hooks/useNeedRoomForWinControls'
 import { useIsSmallScreen, useSidebarWidth } from '@/hooks/useScreenChange'
-import platform from '@/platform'
 import icon from '@/static/icon.png'
 import { useUIStore } from '@/stores/uiStore'
 import { IconButton } from '../common/IconButton'
@@ -24,14 +23,14 @@ const titleBarSlotAtom = atom<HTMLElement | null>(null)
 
 /**
  * Height of the app title bar, or 0 when the layout has none (small screens keep a per-page header).
- * Web and touch devices get a taller bar for easier pointing.
+ * Touch-friendly 44px minimum target height across desktop and web.
  */
 export function useAppTitleBarHeight() {
   const isSmallScreen = useIsSmallScreen()
   if (isSmallScreen) {
     return 0
   }
-  return platform.isDesktopLike ? 40 : 44
+  return 44
 }
 
 /**
@@ -71,7 +70,7 @@ export function AppTitleBar() {
             align="center"
             gap="xs"
             miw={0}
-            className="controls cursor-pointer"
+            className="controls cursor-pointer min-h-[44px]"
             onClick={() => navigate({ to: '/about' })}
           >
             <Image src={icon} w={18} h={18} />
@@ -88,7 +87,8 @@ export function AppTitleBar() {
         {showSidebar && <Box flex={1} />}
         <Tooltip label={toggleLabel} openDelay={1000} withArrow>
           <IconButton
-            className="controls"
+            className="controls min-h-[44px] min-w-[44px]"
+            size="lg"
             icon={showSidebar ? IconLayoutSidebarLeftCollapse : IconLayoutSidebarLeftExpand}
             color="chatbox-tertiary"
             aria-label={toggleLabel}
@@ -97,7 +97,7 @@ export function AppTitleBar() {
           />
         </Tooltip>
       </Flex>
-      <Flex ref={setSlot} align="center" gap="xs" flex={1} miw={0} h="100%" px="md" />
+      <Flex ref={setSlot} align="center" gap="xs" flex={1} miw={0} h="100%" px="md" className="min-h-[44px]" />
       <WindowControls height={height} />
     </Flex>
   )

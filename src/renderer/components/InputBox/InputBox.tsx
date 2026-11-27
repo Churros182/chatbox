@@ -65,7 +65,6 @@ import { useSessionControls } from '@/hooks/useSessionLockState'
 import { useSessionPresentation } from '@/hooks/useSessionPresentation'
 import { cn } from '@/lib/utils'
 import { isAutoCompactionEnabled, isCompactionInProgress, useContextTokens } from '@/packages/context-management'
-import { trackingEvent } from '@/packages/event'
 import {
   isLocalWorkAttachment,
   LOCAL_WORK_ATTACHMENT_ACCEPT,
@@ -90,7 +89,6 @@ import { settingsStore, useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import { confirmModelSwitchIfNeeded } from '@/utils/prompt-cache-confirm'
 import { getSessionLockNotice, notifySessionLockBlocked } from '@/utils/session-lock-copy'
-import { trackEvent } from '@/utils/track'
 import type {
   KnowledgeBase,
   Message,
@@ -1079,7 +1077,6 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
           if (submitAction === 'queue-resume') {
             resumeQueueAndDrain(currentSessionId)
           }
-          trackingEvent('send_message', { event_category: 'user' })
           return
         }
 
@@ -1094,8 +1091,6 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         await waitForReasoningPersist()
 
         await onSubmit?.(params)
-
-        trackingEvent('send_message', { event_category: 'user' })
       } catch (e) {
         console.error('Error submitting message:', e)
         toastActions.add((e as Error)?.message || t('An error occurred while sending the message.'))
@@ -1564,10 +1559,8 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       (kb: KnowledgeBase | null) => {
         if (!kb || kb.id === knowledgeBase?.id) {
           setKnowledgeBase(undefined)
-          trackEvent('knowledge_base_disabled')
         } else {
           setKnowledgeBase(pick(kb, 'id', 'name'))
-          trackEvent('knowledge_base_enabled')
         }
       },
       [knowledgeBase, setKnowledgeBase]
@@ -1600,7 +1593,13 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
     }
 
     return (
-      <Box pt={0} pb={isSmallScreen ? 'md' : 'sm'} id={dom.InputBoxID} className="overflow-visible" {...getRootProps()}>
+      <Box
+        pt={0}
+        pb={isSmallScreen ? 'sm' : 'sm'}
+        id={dom.InputBoxID}
+        className="overflow-visible max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        {...getRootProps()}
+      >
         <input className="hidden" {...getInputProps()} />
         <Stack className={cn('overflow-visible', paddedContentColumnClassName(widthFull))} gap="xs">
           {currentSessionId && <CompactionStatus sessionId={currentSessionId} />}
@@ -1745,21 +1744,25 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                         : TestId.chat.send
                   }
                   disabled={stopGenerationStatus === 'stopping' || (submitBlocked && !showingStopControl)}
-                  size={32}
+                  size={isSmallScreen ? 44 : 32}
                   variant="filled"
                   color={showingStopControl ? 'dark' : 'chatbox-brand'}
                   radius="xl"
                   onClick={showingStopControl ? onStopGenerating : () => handleSubmit()}
-                  className={cn('shrink-0 mb-1', !showingStopControl && submitBlocked && SEND_BUTTON_BLOCKED_CLASS)}
+                  className={cn(
+                    'shrink-0 mb-1',
+                    isSmallScreen && 'min-h-[44px] min-w-[44px]',
+                    !showingStopControl && submitBlocked && SEND_BUTTON_BLOCKED_CLASS
+                  )}
                 >
                   {showingStopControl ? (
                     stopGenerationStatus === 'stopping' ? (
-                      <Loader size={16} color="white" />
+                      <Loader size={isSmallScreen ? 20 : 16} color="white" />
                     ) : (
-                      <ScalableIcon icon={IconPlayerStopFilled} size={16} />
+                      <ScalableIcon icon={IconPlayerStopFilled} size={isSmallScreen ? 20 : 16} />
                     )
                   ) : (
-                    <ScalableIcon icon={IconArrowUp} size={16} />
+                    <ScalableIcon icon={IconArrowUp} size={isSmallScreen ? 20 : 16} />
                   )}
                 </ActionIcon>
               </Tooltip>
@@ -1769,7 +1772,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
               <Flex
                 align="center"
                 wrap="wrap"
-                className="max-h-[30vh] overflow-y-auto"
+                className="max-h-[30dvh] overflow-y-auto"
                 onClick={() => dom.focusMessageInput()}
               >
                 {showSessionRetrievalToolWarning && (
@@ -2122,9 +2125,11 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                     data-testid={TestId.chat.contextMenuTrigger}
                     align="center"
                     gap="2"
-                    className={`shrink-0 text-xs cursor-pointer hover:text-chatbox-tint-secondary transition-colors px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)] ${
+                    className={cn(
+                      'shrink-0 text-xs cursor-pointer hover:text-chatbox-tint-secondary transition-colors px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)]',
+                      isSmallScreen && 'min-h-[44px]',
                       tokenPercentage && tokenPercentage > 80 ? 'text-chatbox-tint-error' : 'text-chatbox-tint-tertiary'
-                    }`}
+                    )}
                   >
                     <ScalableIcon icon={IconArrowUp} size={14} />
                     {isCalculating && <Loader size={10} />}
@@ -2154,6 +2159,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                     <UnstyledButton
                       className={cn(
                         'flex min-w-0 max-w-full items-center gap-1 px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)] transition-colors',
+                        isSmallScreen && 'min-h-[44px] px-2.5',
                         !model && 'animate-pulse bg-chatbox-background-brand-secondary'
                       )}
                     >
@@ -2250,7 +2256,10 @@ const AttachmentMenu: React.FC<{
       <Menu.Target>
         <UnstyledButton
           data-testid={TestId.chat.attachmentMenuTrigger}
-          className="flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)] transition-colors"
+          className={cn(
+            'flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)] transition-colors',
+            isSmallScreen && 'min-h-[44px] min-w-[44px] justify-center'
+          )}
         >
           <IconCirclePlus size={toolbarIconSize} strokeWidth={1.8} className="text-[var(--chatbox-tint-secondary)]" />
         </UnstyledButton>

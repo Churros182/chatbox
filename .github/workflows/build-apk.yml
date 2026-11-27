@@ -1,0 +1,38 @@
+name: Compilar Chatbox APK
+on:
+  workflow_dispatch:
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar dependencias
+        run: pnpm install --no-frozen-lockfile
+      - name: Compilar Web
+        run: pnpm run build:web
+      - name: Configurar Android con Capacitor 7
+        run: |
+          WEB_DIR=$([ -d "release/app/dist/renderer" ] && echo "release/app/dist/renderer" || echo "out/renderer")
+          if [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.json" ]; then
+            npx cap init "Chatbox Custom" "com.chatbox.custom" --web-dir="$WEB_DIR"
+          fi
+          [ ! -d "android" ] && npx cap add android
+          npx cap sync android
+      - name: Compilar APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Subir APK listo para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chatbox-Personalizado-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

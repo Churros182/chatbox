@@ -167,15 +167,21 @@ export const MessageInputField = memo(
         [commitValue, onPaste]
       )
 
+      const handleFocus = useCallback((event: React.FocusEvent<HTMLTextAreaElement>) => {
+        const el = event.currentTarget
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ block: 'nearest' })
+        })
+      }, [])
+
       return (
         <Textarea
           unstyled={true}
-          styles={{ input: { fontSize: 14 } }}
           classNames={{
             root: 'flex-1',
             wrapper: 'flex-1',
             input:
-              'block w-full outline-none border-none px-2 py-1 resize-none bg-transparent text-chatbox-tint-primary leading-5',
+              'block w-full outline-none border-none px-2 py-1.5 resize-none bg-transparent text-chatbox-tint-primary leading-5 text-[16px] md:text-[14px] max-h-[32dvh] md:max-h-[240px] overflow-y-auto',
           }}
           size="sm"
           id={dom.messageInputID}
@@ -185,12 +191,13 @@ export const MessageInputField = memo(
           bg="transparent"
           autosize={true}
           minRows={1}
-          // Grows with the draft up to 12 lines (240px), fewer on short viewports.
-          maxRows={Math.min(12, Math.max(4, Math.floor(viewportHeight / 60)))}
+          // Grows with the draft up to 12 lines (240px), fewer on short dvh viewports.
+          maxRows={Math.min(12, Math.max(3, Math.floor(viewportHeight / 60)))}
           value={editValue}
           autoFocus={autoFocus}
           readOnly={isReadOnly}
           onChange={onChange}
+          onFocus={handleFocus}
           onCompositionStart={onCompositionStart}
           onCompositionEnd={onCompositionEnd}
           onKeyDown={handleKeyDown}

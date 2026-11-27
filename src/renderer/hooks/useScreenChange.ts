@@ -12,8 +12,7 @@ export default function useScreenChange() {
 }
 
 export function useIsSmallScreen() {
-  const theme = useTheme()
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'))
+  const isSmallScreen = useMediaQuery('(max-width: 767.95px)')
   return isSmallScreen
 }
 

@@ -34,28 +34,27 @@ function hasCredentials(
  * selectability are deliberately represented as separate states.
  */
 export function projectProviderCatalog(settings: Settings, platform: PlatformType): ProviderCatalogProjection[] {
-  const builtins = getAllProviders().map((definition) => {
-    const persisted = settings.providers?.[definition.id]
-    const excluded = new Set(persisted?.excludedModels ?? [])
-    const models = (persisted?.models ?? definition.defaultSettings?.models ?? []).filter(
-      (model) => !excluded.has(model.modelId)
-    )
-    const configured =
-      (definition.id === ModelProviderEnum.ChatboxAI && Boolean(settings.licenseKey?.trim())) ||
-      hasCredentials(persisted, platform) ||
-      Boolean(persisted?.models?.length)
-    const runtimeSupported = isProviderAvailableOnPlatform(definition.id, platform)
-    return {
-      id: definition.id,
-      name: definition.name,
-      description: definition.description,
-      isCustom: false,
-      configured,
-      runtimeSupported,
-      selectable: configured && runtimeSupported && models.length > 0,
-      models,
-    }
-  })
+  const builtins = getAllProviders()
+    .filter((definition) => definition.id !== ModelProviderEnum.ChatboxAI)
+    .map((definition) => {
+      const persisted = settings.providers?.[definition.id]
+      const excluded = new Set(persisted?.excludedModels ?? [])
+      const models = (persisted?.models ?? definition.defaultSettings?.models ?? []).filter(
+        (model) => !excluded.has(model.modelId)
+      )
+      const configured = hasCredentials(persisted, platform) || Boolean(persisted?.models?.length)
+      const runtimeSupported = isProviderAvailableOnPlatform(definition.id, platform)
+      return {
+        id: definition.id,
+        name: definition.name,
+        description: definition.description,
+        isCustom: false,
+        configured,
+        runtimeSupported,
+        selectable: configured && runtimeSupported && models.length > 0,
+        models,
+      }
+    })
 
   const custom = (settings.customProviders ?? []).map((provider) => {
     const persisted = settings.providers?.[provider.id]
